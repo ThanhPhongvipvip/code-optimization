@@ -1,0 +1,12 @@
+{
+  "name": "code-optimization",
+  "displayName": "Code Optimization",
+  "version": "1.2.0",
+  "description": "Clarity-first codebase audit, dead-code removal, and CPU/memory profiler-driven optimization (Run -> Right -> Profile -> Optimize -> Verify -> Re-profile) with multi-language playbooks.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Audit this codebase and create a prioritized cleanup plan without editing files yet",
+    "Find and safely remove unused imports, dead functions, orphan files, and unused dependencies, verifying tests after each pass",
+    "Profile this workflow to find the real bottleneck first, optimize only what measurement justifies, and keep readability intact"
+  ]
+}
