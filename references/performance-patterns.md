@@ -24,7 +24,7 @@ bottleneck. Ordered from **highest real-world leverage** to **lowest**.
 
 ## 4. Data Structures & Algorithmic Complexity (When N Is Actually Large)
 
-Start by choosing the right data structure (`Array` for index access vs. `HashMap`/`Set` for $O(1)$ lookup vs. `Deque` for queues vs. `Heap` for Top-K)—see [language-optimizations.md](./language-optimizations.md) for the full selection matrix and language-specific idioms (Python vectorization, Java Stream API, JS Event Loop, C++ STL/move).
+Start by choosing the right data structure (`Array` for index access vs. `HashMap`/`Set` for $O(1)$ lookup vs. `Deque` for queues vs. `Heap` for Top-K)—see [language-optimizations.md](./language-optimizations.md) for the full selection matrix and language-specific idioms.
 
 Only rewrite an algorithm when profiling or production input size $N$ shows asymptotic growth matters (a simple $O(n^2)$ check on $N = 15$ items is often faster and clearer than building a hash index):
 - **Replace $O(n^2)$ membership/join scans with $O(1)$ lookups**:

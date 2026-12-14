@@ -1,4 +1,4 @@
-"""Automated verification suite for the code-optimization plugin and scanners."""
+"""Automated verification suite for the standalone code-optimization skill and scripts."""
 
 from __future__ import annotations
 
@@ -14,21 +14,19 @@ from pathlib import Path
 from typing import Dict, List
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-SCAN_SCRIPT = REPO_ROOT / "skills" / "code-audit" / "scripts" / "scan_codebase.py"
-UNUSED_SCRIPT = REPO_ROOT / "skills" / "dead-code-cleanup" / "scripts" / "find_unused.py"
-PROFILE_SCRIPT = REPO_ROOT / "skills" / "code-optimize" / "scripts" / "profile_check.py"
+SCAN_SCRIPT = REPO_ROOT / "scripts" / "scan_codebase.py"
+UNUSED_SCRIPT = REPO_ROOT / "scripts" / "find_unused.py"
+PROFILE_SCRIPT = REPO_ROOT / "scripts" / "profile_check.py"
 
-ALLOWED_PLUGIN_FIELDS = {
-    "name",
-    "displayName",
-    "version",
-    "description",
-    "logo",
-    "suggestedPrompts",
-    "author",
-    "homepage",
-    "repository",
-    "disabled",
+EXPECTED_REFERENCES = {
+    "verification-playbook.md",
+    "metrics-and-smells.md",
+    "language-tools.md",
+    "false-positives.md",
+    "refactoring-patterns.md",
+    "profiling-and-bottlenecks.md",
+    "performance-patterns.md",
+    "language-optimizations.md",
 }
 
 
@@ -81,78 +79,67 @@ def parse_frontmatter(md_text: str) -> Dict[str, str]:
     return fm
 
 
-class TestPluginStructure(unittest.TestCase):
-    """Validate Antigravity plugin manifest, rules, skills, links, and CLI permissions."""
+class TestSkillStructure(unittest.TestCase):
+    """Validate standalone skill structure, frontmatter, links, portability, and CLI scripts."""
 
-    def test_plugin_manifest_valid(self) -> None:
-        manifest_path = REPO_ROOT / "plugin.json"
-        self.assertTrue(manifest_path.is_file(), "plugin.json must exist")
-        data = json.loads(manifest_path.read_text(encoding="utf-8"))
+    def test_standalone_skill_structure_and_links(self) -> None:
+        skill_md = REPO_ROOT / "SKILL.md"
+        self.assertTrue(skill_md.is_file(), "SKILL.md must exist at repository root")
 
-        unknown = set(data.keys()) - ALLOWED_PLUGIN_FIELDS
-        self.assertEqual(unknown, set(), f"Unsupported plugin.json keys: {unknown}")
-        self.assertEqual(data.get("name"), "code-optimization")
-        self.assertEqual(data.get("version"), "1.2.0")
-        self.assertTrue(data.get("description"))
+        for legacy in ("plugin.json", "rules", "skills", "assets"):
+            self.assertFalse(
+                (REPO_ROOT / legacy).exists(),
+                f"Legacy multi-skill artifact `{legacy}` must not exist at root",
+            )
 
-        logo_rel = data.get("logo", "")
-        self.assertTrue(logo_rel, "logo field must be set")
-        self.assertTrue((REPO_ROOT / logo_rel).is_file(), "logo asset must exist")
+        fm = parse_frontmatter(skill_md.read_text(encoding="utf-8"))
+        self.assertEqual(fm.get("name"), "code-optimization")
+        self.assertRegex(fm.get("name", ""), r"^[a-z0-9-]+$")
+        self.assertTrue(fm.get("description"), "SKILL.md description must not be empty")
 
-        prompts = data.get("suggestedPrompts", [])
-        self.assertTrue(1 <= len(prompts) <= 3, "suggestedPrompts should have 1-3 entries")
-        for prompt in prompts:
-            self.assertIsInstance(prompt, str)
-            self.assertTrue(prompt.strip())
-
-    def test_rules_have_no_frontmatter(self) -> None:
-        rules_path = REPO_ROOT / "rules" / "AGENTS.md"
-        self.assertTrue(rules_path.is_file(), "rules/AGENTS.md must exist")
-        text = rules_path.read_text(encoding="utf-8").lstrip()
-        self.assertFalse(text.startswith("---"), "Plugin rules/AGENTS.md must not have YAML frontmatter")
-
-    def test_skills_frontmatter_and_relative_links(self) -> None:
-        skills_dir = REPO_ROOT / "skills"
-        skill_dirs = sorted(p for p in skills_dir.iterdir() if p.is_dir())
-        self.assertGreaterEqual(len(skill_dirs), 4)
+        refs_dir = REPO_ROOT / "references"
+        self.assertTrue(refs_dir.is_dir(), "references/ directory must exist")
+        actual_refs = {p.name for p in refs_dir.glob("*.md")}
+        self.assertEqual(actual_refs, EXPECTED_REFERENCES)
 
         link_re = re.compile(r"\[[^\]]+\]\((\.\.?/[^)#\s]+)\)")
-        for sdir in skill_dirs:
-            skill_md = sdir / "SKILL.md"
-            self.assertTrue(skill_md.is_file(), f"Missing SKILL.md in {sdir}")
-            fm = parse_frontmatter(skill_md.read_text(encoding="utf-8"))
-            self.assertEqual(fm.get("name"), sdir.name)
-            self.assertRegex(fm.get("name", ""), r"^[a-z0-9-]+$")
-            self.assertTrue(fm.get("description"), f"Empty description in {skill_md}")
+        md_files = [skill_md, *sorted(refs_dir.glob("*.md"))]
+        for md_file in md_files:
+            content = md_file.read_text(encoding="utf-8")
+            for rel_target in link_re.findall(content):
+                resolved = (md_file.parent / rel_target).resolve()
+                self.assertTrue(
+                    resolved.exists(),
+                    f"Broken relative link `{rel_target}` in {md_file}",
+                )
 
-            md_files = [skill_md]
-            refs_dir = sdir / "references"
-            if refs_dir.is_dir():
-                md_files.extend(refs_dir.glob("*.md"))
-
-            for md_file in md_files:
-                content = md_file.read_text(encoding="utf-8")
-                for rel_target in link_re.findall(content):
-                    resolved = (md_file.parent / rel_target).resolve()
-                    self.assertTrue(
-                        resolved.exists(),
-                        f"Broken relative link `{rel_target}` in {md_file}",
-                    )
-
-        lang_ref = REPO_ROOT / "skills" / "code-optimize" / "references" / "language-optimizations.md"
-        self.assertTrue(lang_ref.is_file(), "language-optimizations.md must exist")
+    def test_no_personal_or_machine_specific_paths(self) -> None:
+        forbidden_re = re.compile(r"(/home/[a-zA-Z0-9_-]+|/Users/[a-zA-Z0-9_-]+|C:\\{1,2}Users\\{1,2}|/tmp/)")
+        files_to_check = [
+            REPO_ROOT / "README.md",
+            REPO_ROOT / "SKILL.md",
+            *(REPO_ROOT / "references").glob("*.md"),
+            *(REPO_ROOT / "scripts").glob("*.py"),
+        ]
+        for file_path in files_to_check:
+            text = file_path.read_text(encoding="utf-8")
+            self.assertIsNone(
+                forbidden_re.search(text),
+                f"Machine-specific or personal path found in {file_path}",
+            )
 
     def test_scripts_executable_and_help(self) -> None:
         for script in (SCAN_SCRIPT, UNUSED_SCRIPT, PROFILE_SCRIPT):
             self.assertTrue(script.is_file())
-            self.assertTrue(os.access(script, os.X_OK), f"{script} must be executable")
+            if os.name != "nt":
+                self.assertTrue(os.access(script, os.X_OK), f"{script} must be executable")
             res = run_cli(script, ["--help"])
             self.assertEqual(res.returncode, 0, res.stderr)
             self.assertIn("usage:", res.stdout.lower())
 
 
 class TestScanCodebase(unittest.TestCase):
-    """Functional tests for skills/code-audit/scripts/scan_codebase.py."""
+    """Functional tests for scripts/scan_codebase.py."""
 
     def test_metrics_ignore_vendor_and_detect_hotspots(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -247,7 +234,7 @@ class TestScanCodebase(unittest.TestCase):
 
 
 class TestFindUnused(unittest.TestCase):
-    """Functional tests for skills/dead-code-cleanup/scripts/find_unused.py."""
+    """Functional tests for scripts/find_unused.py."""
 
     def test_python_dead_code_and_false_positive_guards(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -408,7 +395,7 @@ class TestFindUnused(unittest.TestCase):
 
 
 class TestProfileCheck(unittest.TestCase):
-    """Functional tests for skills/code-optimize/scripts/profile_check.py."""
+    """Functional tests for scripts/profile_check.py."""
 
     def test_bench_save_compare_and_verdicts(self) -> None:
         spec = importlib.util.spec_from_file_location("profile_check", PROFILE_SCRIPT)
@@ -463,6 +450,9 @@ class TestProfileCheck(unittest.TestCase):
         fail_cmd = f'"{sys.executable}" -c "import sys; sys.exit(1)"'
         res = run_cli(PROFILE_SCRIPT, ["bench", "--cmd", fail_cmd, "--runs", "2", "--warmup", "1"])
         self.assertEqual(res.returncode, 1)
+
+        missing_res = run_cli(PROFILE_SCRIPT, ["bench", "--cmd", "nonexistent_cmd_xyz_123", "--runs", "1", "--warmup", "1"])
+        self.assertEqual(missing_res.returncode, 1)
 
     def test_py_profile_detects_hotspot_and_isolates_stdout(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

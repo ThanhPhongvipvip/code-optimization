@@ -23,12 +23,12 @@ making code harder to read:
 ## 2. Python (Loops, Vectorization & Memory)
 
 - **Prefer C-level builtins & comprehensions over raw loops**: Use `sum`, `any`, `all`, `min`, `max`, `"".join(...)`, and list/dict/generator comprehensions instead of manual accumulation loops.
-- **Avoid `O(n^2)` list membership checks**: Convert lookup lists to `set` or `dict` before looping.
+- **Avoid $O(n^2)$ list membership checks**: Convert lookup lists to `set` or `dict` before looping.
 - **Vectorize numerical/tabular heavy workloads**: For large arrays or DataFrames, replace pure-Python `for` loops and `df.iterrows()` with **NumPy** vectorized operations or **Pandas** column expressions.
 - **Stream large data with generators**: Yield items (`(fn(x) for x in stream)`) instead of materializing huge intermediate lists to keep peak RAM low.
 - **Profile before tuning**:
-  - CPU hotspots: `python3 skills/code-optimize/scripts/profile_check.py py-profile <script.py>` (`cProfile`).
-  - Memory peaks & retained lines: `python3 skills/code-optimize/scripts/profile_check.py py-mem <script.py>` (`tracemalloc`).
+  - CPU hotspots: `python3 <skill_dir>/scripts/profile_check.py py-profile <script.py>` (`cProfile`).
+  - Memory peaks & retained lines: `python3 <skill_dir>/scripts/profile_check.py py-mem <script.py>` (`tracemalloc`).
 
 ---
 

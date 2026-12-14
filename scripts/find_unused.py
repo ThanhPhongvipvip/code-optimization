@@ -12,6 +12,7 @@ import ast
 import fnmatch
 import json
 import os
+import posixpath
 import re
 import sys
 from collections import defaultdict
@@ -634,8 +635,7 @@ def _resolve_js_relative_import(
     known_files: Set[str],
 ) -> Optional[str]:
     """Resolve a relative JS/TS import specifier to a known repository file path."""
-    raw_target = Path(os.path.normpath((importer_rel.parent / specifier).as_posix()))
-    norm_str = raw_target.as_posix()
+    norm_str = posixpath.normpath((importer_rel.parent / specifier).as_posix())
 
     candidates: List[str] = [norm_str]
     for ext in JS_EXTS:

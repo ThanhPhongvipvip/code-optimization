@@ -1,7 +1,7 @@
 # Profiling & End-to-End Bottleneck Triage
 
-Never play *"thầy bói xem voi"* (guessing which function is slow by reading syntax).
-Measure the real latency breakdown from the outside in before touching code.
+Never guess which function is slow by reading syntax alone. Measure the real
+latency and resource breakdown from the outside in before touching code.
 
 ## 1. End-to-End Bottleneck Triage Pyramid
 
@@ -33,11 +33,11 @@ where $p$ is the fraction of total runtime spent in the code you plan to change:
 
 | Stack | Tool / Command | What It Pinpoints |
 | :--- | :--- | :--- |
-| **Any CLI / Endpoint** | `python3 skills/code-optimize/scripts/profile_check.py bench --cmd "..." --save base.json` | End-to-end wall-clock min/median/p95/max & before/after comparison |
+| **Any CLI / Endpoint** | `python3 <skill_dir>/scripts/profile_check.py bench --cmd "..." --save base.json` | End-to-end wall-clock min/median/p95/max & before/after comparison |
 | **Web / Frontend** | Chrome DevTools (`Network` waterfall, `Performance` Long Tasks > 50ms, `Lighthouse`), `vite-bundle-visualizer` / `@next/bundle-analyzer` | Slow HTTP requests, main-thread Event Loop blocking frames, oversized JS/images, missing compression/cache |
 | **Node / JS / TS** | `node --cpu-prof app.js`, `npx clinic flame -- node app.js`, `performance.now()` | CPU flamegraphs, Event Loop blocking, slow async spans |
-| **Python (CPU)** | `python3 skills/code-optimize/scripts/profile_check.py py-profile script.py`, `python3 -m cProfile -s cumtime`, `py-spy top` | Top `cumtime`/`tottime` functions, expensive pure-Python loops, unexpected repeated calls |
-| **Python (Memory)** | `python3 skills/code-optimize/scripts/profile_check.py py-mem script.py`, `tracemalloc` | Live vs. peak RAM and top retained allocation lines |
+| **Python (CPU)** | `python3 <skill_dir>/scripts/profile_check.py py-profile script.py`, `python3 -m cProfile -s cumtime`, `py-spy top` | Top `cumtime`/`tottime` functions, expensive pure-Python loops, unexpected repeated calls |
+| **Python (Memory)** | `python3 <skill_dir>/scripts/profile_check.py py-mem script.py`, `tracemalloc` | Live vs. peak RAM and top retained allocation lines |
 | **Java / JVM** | **VisualVM**, Java Flight Recorder (`jcmd <pid> JFR.start`), `async-profiler`, JMH (`@Benchmark`) | Allocation hotspots, Stream/boxing overhead, GC pauses, lock contention, CPU frames |
 | **C / C++** | `g++ -pg` + **`gprof`**, `perf record`/`perf report`, Valgrind (`--tool=callgrind` / `--tool=massif`) | CPU hotspots, redundant copies, heap leaks & peak memory growth |
 | **Go** | `go test -bench=. -benchmem -cpuprofile=cpu.out`, `go tool pprof -http=:0 cpu.out` | ns/op, B/op allocations, hot CPU functions |

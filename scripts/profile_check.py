@@ -13,6 +13,7 @@ import cProfile
 import io
 import json
 import math
+import os
 import pstats
 import runpy
 import shlex
@@ -93,18 +94,32 @@ def evaluate_comparison(
     }
 
 
+def _split_command(cmd_text: str) -> List[str]:
+    """Split a command string cross-platform while preserving Windows backslashes."""
+    if os.name == "nt":
+        tokens = shlex.split(cmd_text, posix=False)
+        return [
+            tok[1:-1] if len(tok) >= 2 and tok[0] == tok[-1] and tok[0] in ('"', "'") else tok
+            for tok in tokens
+        ]
+    return shlex.split(cmd_text)
+
+
 def _run_command_once(cmd_spec: Any, use_shell: bool, cwd: Optional[str]) -> Tuple[float, int, str]:
     """Run target command once and return (elapsed_ms, returncode, stderr)."""
     start = time.perf_counter()
-    proc = subprocess.run(
-        cmd_spec,
-        shell=use_shell,
-        cwd=cwd,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.PIPE,
-        text=True,
-        check=False,
-    )
+    try:
+        proc = subprocess.run(
+            cmd_spec,
+            shell=use_shell,
+            cwd=cwd,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.PIPE,
+            text=True,
+            check=False,
+        )
+    except OSError as exc:
+        return 0.0, 127, str(exc)
     elapsed_ms = (time.perf_counter() - start) * 1000.0
     return elapsed_ms, proc.returncode, proc.stderr
 
@@ -115,7 +130,7 @@ def run_benchmark(args: argparse.Namespace) -> int:
         print("Error: --runs must be >= 1 and --warmup must be >= 0.", file=sys.stderr)
         return 2
 
-    cmd_spec: Any = args.cmd if args.shell else shlex.split(args.cmd)
+    cmd_spec: Any = args.cmd if args.shell else _split_command(args.cmd)
     if not cmd_spec:
         print("Error: --cmd cannot be empty.", file=sys.stderr)
         return 2

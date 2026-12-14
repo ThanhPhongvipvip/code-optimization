@@ -1,11 +1,11 @@
 # Ecosystem-Native Dead Code Analyzers
 
-Prefer running compiler-backed or AST-backed tools already available in the target
+Prefer running compiler-backed or AST-backed tools already installed in the target
 repository before relying purely on generic static scans.
 
 ## JavaScript / TypeScript
 
-- **Whole-project unused files, exports & deps (best all-in-one)**:
+- **Whole-project unused files, exports & deps**:
   ```bash
   npx knip
   ```
@@ -45,7 +45,7 @@ repository before relying purely on generic static scans.
 
 ## Go
 
-- **Reachability-based dead function detector (official Go tool)**:
+- **Reachability-based dead function detector**:
   ```bash
   go run golang.org/x/tools/cmd/deadcode@latest -test ./...
   ```
@@ -83,4 +83,4 @@ repository before relying purely on generic static scans.
   ```
 - **Static checks**:
   - Java: SpotBugs / PMD (`UnusedPrivateMethod`, `UnusedLocalVariable`, `UnusedImports`).
-  - Kotlin: Detekt (`UnusedPrivateMember`, `UnusedImports`) or IntelliJ/ktlint inspections.
+  - Kotlin: Detekt (`UnusedPrivateMember`, `UnusedImports`) or IDE/ktlint inspections.

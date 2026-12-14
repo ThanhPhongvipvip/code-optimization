@@ -1,7 +1,7 @@
 # False-Positive Verification Checklist
 
-Static scanners cannot always see runtime dispatch or external consumers. Check every
-Tier-2 and Tier-3 candidate against these categories before deleting.
+Static scanners cannot always observe runtime dispatch or external consumers. Check
+every Tier-2 and Tier-3 candidate against these categories before deleting.
 
 ## 1. Dynamic Dispatch & Reflection
 
@@ -26,12 +26,12 @@ Tier-2 and Tier-3 candidate against these categories before deleting.
 
 ## 4. Non-Code & Infrastructure References
 
-Before deleting an "orphan" file or script, grep for its filename or symbol across:
+Before deleting an "orphan" file or script, search for its filename or symbol across:
 - `Dockerfile`, `docker-compose*.yml`, `Makefile`, `justfile`, `Procfile`
 - `.github/workflows/*.yml`, `.gitlab-ci.yml`, `Jenkinsfile`, `terraform/`
-- `package.json` `"scripts"`, `crontab`, shell wrappers, HTML `<script>` tags, JSON/YAML manifests.
+- `package.json` `"scripts"`, `crontab`, shell/PowerShell wrappers, HTML `<script>` tags, JSON/YAML manifests.
 
 ## 5. Side-Effect Imports & Intentional Placeholders
 
 - **Side-effect imports**: `import './polyfills'`, `import './styles.css'`, `import 'reflect-metadata'`, Python `import my_app.signals`, Go blank imports `_ "github.com/lib/pq"`.
-- **Intentional unused bindings**: `_`-prefixed parameters/variables (`_req`, `_unused`), interface-required callback parameters (`(_err, res) => ...`), React JSX runtime `import React` in older JSX configs.
+- **Intentional unused bindings**: `_`-prefixed parameters/variables (`_req`, `_unused`), interface-required callback parameters (`(_err, res) => ...`), React JSX runtime `import React` in legacy JSX configs.
